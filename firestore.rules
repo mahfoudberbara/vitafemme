@@ -1,0 +1,298 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDateStr(d) {
+      return d is string && d.size() == 10 && d.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidTimeStr(t) {
+      return t is string && t.size() == 5 && t.matches('^\\d{2}:\\d{2}$');
+    }
+
+    function isOwnData(data) {
+      return isSignedIn() && data.userId == request.auth.uid;
+    }
+
+    function isOwnDatedDocId(docId) {
+      return isSignedIn()
+        && docId.size() == request.auth.uid.size() + 11
+        && docId[0:request.auth.uid.size()] == request.auth.uid
+        && docId[request.auth.uid.size():request.auth.uid.size() + 1] == '_'
+        && isValidDateStr(docId[request.auth.uid.size() + 1:docId.size()]);
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'language', 'currency'])
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 200
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('createdAt' in data) || data.createdAt is number)
+        && (!('language' in data) || (data.language is string && data.language.size() <= 10))
+        && (!('currency' in data) || (data.currency is string && data.currency.size() <= 10));
+    }
+
+    function isValidBudget(data) {
+      return data.keys().hasAll(['userId', 'amount', 'category', 'type', 'date'])
+        && data.keys().hasOnly(['userId', 'amount', 'category', 'type', 'description', 'date'])
+        && data.userId == request.auth.uid
+        && data.amount is number && data.amount > 0 && data.amount <= 100000000
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.type in ['income', 'expense']
+        && (!('description' in data) || (data.description is string && data.description.size() <= 200))
+        && data.date is number;
+    }
+
+    function isValidWorkoutRoutine(data) {
+      return data.keys().hasAll(['userId', 'title', 'exercises', 'duration', 'calories', 'date'])
+        && data.keys().hasOnly(['userId', 'title', 'category', 'intensity', 'mood', 'exercises', 'duration', 'calories', 'date'])
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && (!('category' in data) || (data.category is string && data.category.size() <= 60))
+        && (!('intensity' in data) || (data.intensity is string && data.intensity.size() <= 40))
+        && (!('mood' in data) || (data.mood is string && data.mood.size() <= 40))
+        && data.exercises is list && data.exercises.size() >= 1 && data.exercises.size() <= 25 && data.exercises[0] is string
+        && data.duration is number && data.duration > 0 && data.duration <= 300
+        && data.calories is number && data.calories >= 0 && data.calories <= 5000
+        && data.date is number;
+    }
+
+    function isValidMealPlan(data) {
+      return data.keys().hasAll(['userId', 'date'])
+        && data.keys().hasOnly(['userId', 'breakfast', 'lunch', 'dinner', 'snacks', 'date'])
+        && data.userId == request.auth.uid
+        && isValidDateStr(data.date)
+        && (!('breakfast' in data) || (data.breakfast is string && data.breakfast.size() <= 500))
+        && (!('lunch' in data) || (data.lunch is string && data.lunch.size() <= 500))
+        && (!('dinner' in data) || (data.dinner is string && data.dinner.size() <= 500))
+        && (!('snacks' in data) || (data.snacks is string && data.snacks.size() <= 500));
+    }
+
+    function isValidAlarm(data) {
+      return data.keys().hasAll(['userId', 'time', 'isActive'])
+        && data.keys().hasOnly(['userId', 'time', 'isActive', 'label', 'days', 'sound'])
+        && data.userId == request.auth.uid
+        && isValidTimeStr(data.time)
+        && data.isActive is bool
+        && (!('label' in data) || (data.label is string && data.label.size() <= 120))
+        && (!('days' in data) || (data.days is list && data.days.size() <= 7))
+        && (!('sound' in data) || data.sound in ['chime', 'bell', 'zen', 'pulse']);
+    }
+
+    function isValidWorkoutHistory(data) {
+      return data.keys().hasAll(['userId', 'title', 'calories', 'date'])
+        && data.keys().hasOnly(['userId', 'workoutId', 'title', 'calories', 'duration', 'date'])
+        && data.userId == request.auth.uid
+        && (!('workoutId' in data) || (data.workoutId is string && data.workoutId.size() <= 128))
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.calories is number && data.calories >= 0 && data.calories <= 5000
+        && (!('duration' in data) || (data.duration is number && data.duration >= 0 && data.duration <= 600))
+        && data.date is number;
+    }
+
+    function isValidCycleSettings(data) {
+      return data.keys().hasAll(['userId', 'lastPeriodStart', 'cycleLength', 'periodLength', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'lastPeriodStart', 'cycleLength', 'periodLength', 'updatedAt'])
+        && data.userId == request.auth.uid
+        && isValidDateStr(data.lastPeriodStart)
+        && data.cycleLength is number && data.cycleLength >= 21 && data.cycleLength <= 45
+        && data.periodLength is number && data.periodLength >= 2 && data.periodLength <= 10
+        && data.updatedAt is number;
+    }
+
+    function isValidWellnessLog(data) {
+      return data.keys().hasAll(['userId', 'date', 'mood', 'energy', 'stress', 'sleepHours'])
+        && data.keys().hasOnly(['userId', 'date', 'mood', 'energy', 'stress', 'sleepHours', 'note'])
+        && data.userId == request.auth.uid
+        && isValidDateStr(data.date)
+        && data.mood in ['radiant', 'calm', 'tired', 'stressed', 'sensitive']
+        && data.energy is number && data.energy >= 1 && data.energy <= 5
+        && data.stress is number && data.stress >= 1 && data.stress <= 5
+        && data.sleepHours is number && data.sleepHours >= 0 && data.sleepHours <= 16
+        && (!('note' in data) || (data.note is string && data.note.size() <= 500));
+    }
+
+    function isValidWaterLog(data) {
+      return data.keys().hasAll(['userId', 'date', 'amountMl', 'goalMl'])
+        && data.keys().hasOnly(['userId', 'date', 'amountMl', 'goalMl'])
+        && data.userId == request.auth.uid
+        && isValidDateStr(data.date)
+        && data.amountMl is number && data.amountMl >= 0 && data.amountMl <= 10000
+        && data.goalMl is number && data.goalMl >= 500 && data.goalMl <= 8000;
+    }
+
+    function isValidShoppingItem(data) {
+      return data.keys().hasAll(['userId', 'name', 'checked', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'name', 'category', 'checked', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
+        && (!('category' in data) || (data.category is string && data.category.size() <= 60))
+        && data.checked is bool
+        && data.createdAt is number;
+    }
+
+    function isValidSavingsGoal(data) {
+      return data.keys().hasAll(['userId', 'title', 'targetAmount', 'currentAmount', 'createdAt'])
+        && data.keys().hasOnly(['userId', 'title', 'targetAmount', 'currentAmount', 'emoji', 'createdAt'])
+        && data.userId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 100
+        && data.targetAmount is number && data.targetAmount > 0 && data.targetAmount <= 100000000
+        && data.currentAmount is number && data.currentAmount >= 0 && data.currentAmount <= 100000000
+        && (!('emoji' in data) || (data.emoji is string && data.emoji.size() <= 12))
+        && data.createdAt is number;
+    }
+
+    function isValidBudgetLimit(data) {
+      return data.keys().hasAll(['userId', 'category', 'monthlyLimit'])
+        && data.keys().hasOnly(['userId', 'category', 'monthlyLimit'])
+        && data.userId == request.auth.uid
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 60
+        && data.monthlyLimit is number && data.monthlyLimit > 0 && data.monthlyLimit <= 100000000;
+    }
+
+    // User Profiles (strict owner-only PII isolation)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidUserProfile(request.resource.data);
+      allow update: if isValidId(userId) && isOwner(userId) && isValidUserProfile(request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'photoURL', 'language', 'currency']);
+    }
+
+    // Budgets
+    match /budgets/{budgetId} {
+      allow get: if isValidId(budgetId) && isOwnData(resource.data);
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(budgetId) && isValidBudget(request.resource.data);
+      allow update: if isValidId(budgetId) && isOwnData(resource.data) && isValidBudget(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amount', 'category', 'type', 'description', 'date']);
+      allow delete: if isValidId(budgetId) && isOwnData(resource.data);
+    }
+
+    // Workouts
+    match /workouts/{workoutId} {
+      allow get: if isValidId(workoutId) && isOwnData(resource.data);
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(workoutId) && isValidWorkoutRoutine(request.resource.data);
+      allow update: if isValidId(workoutId) && isOwnData(resource.data) && isValidWorkoutRoutine(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'category', 'intensity', 'mood', 'exercises', 'duration', 'calories']);
+      allow delete: if isValidId(workoutId) && isOwnData(resource.data);
+    }
+
+    // Meals
+    match /meals/{mealId} {
+      allow get: if isValidId(mealId) && isOwnData(resource.data);
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(mealId) && isValidMealPlan(request.resource.data);
+      allow update: if isValidId(mealId) && isOwnData(resource.data) && isValidMealPlan(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['breakfast', 'lunch', 'dinner', 'snacks']);
+      allow delete: if isValidId(mealId) && isOwnData(resource.data);
+    }
+
+    // Alarms
+    match /alarms/{alarmId} {
+      allow get: if isValidId(alarmId) && isOwnData(resource.data);
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(alarmId) && isValidAlarm(request.resource.data);
+      allow update: if isValidId(alarmId) && isOwnData(resource.data) && isValidAlarm(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['time', 'isActive', 'label', 'days', 'sound']);
+      allow delete: if isValidId(alarmId) && isOwnData(resource.data);
+    }
+
+    // Workout History
+    match /workout_history/{historyId} {
+      allow get: if isValidId(historyId) && isOwnData(resource.data);
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(historyId) && isValidWorkoutHistory(request.resource.data);
+      allow delete: if isValidId(historyId) && isOwnData(resource.data);
+    }
+
+    // Cycle Settings (one doc per user)
+    match /cycles/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow create: if isValidId(userId) && isOwner(userId) && isValidCycleSettings(request.resource.data);
+      allow update: if isValidId(userId) && isOwner(userId) && isValidCycleSettings(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastPeriodStart', 'cycleLength', 'periodLength', 'updatedAt']);
+    }
+
+    // Wellness Logs (mood, energy, stress, sleep)
+    match /wellness_logs/{logId} {
+      allow get: if isValidId(logId) && isOwnData(resource.data);
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(logId) && isValidWellnessLog(request.resource.data);
+      allow update: if isValidId(logId) && isOwnData(resource.data) && isValidWellnessLog(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['mood', 'energy', 'stress', 'sleepHours', 'note']);
+      allow delete: if isValidId(logId) && isOwnData(resource.data);
+    }
+
+    // Water Logs
+    match /water_logs/{logId} {
+      allow get: if isValidId(logId) && isSignedIn() && (
+        isOwnDatedDocId(logId)
+        || (resource != null && isOwnData(resource.data))
+      );
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(logId) && isOwnDatedDocId(logId) && isValidWaterLog(request.resource.data);
+      allow update: if isValidId(logId) && isOwnData(resource.data) && isValidWaterLog(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['amountMl', 'goalMl']);
+    }
+
+    // Shopping Items
+    match /shopping_items/{itemId} {
+      allow get: if isValidId(itemId) && isOwnData(resource.data);
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(itemId) && isValidShoppingItem(request.resource.data);
+      allow update: if isValidId(itemId) && isOwnData(resource.data) && isValidShoppingItem(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'category', 'checked']);
+      allow delete: if isValidId(itemId) && isOwnData(resource.data);
+    }
+
+    // Savings Goals
+    match /savings_goals/{goalId} {
+      allow get: if isValidId(goalId) && isOwnData(resource.data);
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(goalId) && isValidSavingsGoal(request.resource.data);
+      allow update: if isValidId(goalId) && isOwnData(resource.data) && isValidSavingsGoal(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'targetAmount', 'currentAmount', 'emoji']);
+      allow delete: if isValidId(goalId) && isOwnData(resource.data);
+    }
+
+    // Budget Limits
+    match /budget_limits/{limitId} {
+      allow get: if isValidId(limitId) && isOwnData(resource.data);
+      allow list: if isOwnData(resource.data);
+      allow create: if isValidId(limitId) && isValidBudgetLimit(request.resource.data);
+      allow update: if isValidId(limitId) && isOwnData(resource.data) && isValidBudgetLimit(request.resource.data)
+        && request.resource.data.userId == resource.data.userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['monthlyLimit']);
+      allow delete: if isValidId(limitId) && isOwnData(resource.data);
+    }
+  }
+}

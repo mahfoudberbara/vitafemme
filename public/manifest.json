@@ -1,0 +1,21 @@
+{
+  "name": "VITA-FEMME by Berbara Mahfoudh",
+  "short_name": "VITA-FEMME",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FDF8F7",
+  "theme_color": "#FF7E67",
+  "description": "Bien-être et Finance par Berbara Mahfoudh",
+  "icons": [
+    {
+      "src": "https://api.dicebear.com/7.x/initials/svg?seed=VF&backgroundColor=FF7E67",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "https://api.dicebear.com/7.x/initials/svg?seed=VF&backgroundColor=FF7E67",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ]
+}

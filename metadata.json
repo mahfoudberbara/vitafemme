@@ -1,0 +1,6 @@
+{
+  "name": "VITA-FEMME by Berbara Mahfoudh",
+  "description": "Une application tout-en-un pour les femmes conçue par Berbara Mahfoudh : réveil intelligent, gestion de budget, fitness à domicile et nutrition personnalisée avec assistant IA.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["AI_POWERED", "DATA_STORAGE", "AUTHENTICATION", "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

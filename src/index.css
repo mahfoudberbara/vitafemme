@@ -1,0 +1,95 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-serif: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  --color-primary: #FF7E67;
+  --color-primary-soft: #FFF0ED;
+  --color-secondary: #5AAFE6;
+  --color-secondary-soft: #EBF5FC;
+  --color-accent: #FF7E67;
+  --color-bg: #FDF8F7;
+  --color-surface: #FFFFFF;
+  --color-ink: #2B2123;
+  --color-ink-muted: #998B8D;
+  --color-ink-secondary: #66585A;
+
+  --shadow-sleek: 0 10px 30px rgba(255, 126, 103, 0.08);
+  --radius-card: 28px;
+}
+
+.dark {
+  --color-primary: #FF8E7A;
+  --color-primary-soft: rgba(255, 142, 122, 0.16);
+  --color-secondary: #7CC2F0;
+  --color-secondary-soft: rgba(124, 194, 240, 0.15);
+  --color-bg: #171213;
+  --color-surface: #231C1E;
+  --color-ink: #F5ECEA;
+  --color-ink-muted: #A69799;
+  --color-ink-secondary: #CDBFBE;
+  --shadow-sleek: 0 12px 32px rgba(0, 0, 0, 0.35);
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+.card-sleek {
+  background: var(--color-surface);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sleek);
+  padding: 24px;
+  transition: background-color 0.25s ease, box-shadow 0.25s ease;
+}
+
+.sleek-title {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: var(--color-ink-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sleek-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+.tag-sleek {
+  font-size: 11px;
+  padding: 4px 10px;
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  border-radius: 20px;
+  font-weight: 600;
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.5);
+}
+
+.dark .glass {
+  background: rgba(35, 28, 30, 0.78);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.glow-card:hover {
+  box-shadow: 0 20px 40px rgba(255, 126, 103, 0.15);
+  transform: translateY(-4px);
+  transition: all 0.4s cubic-bezier(0.17, 0.67, 0.83, 0.67);
+}
