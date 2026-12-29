@@ -6,11 +6,17 @@ import { CycleSettings, WellnessLog, MoodId } from '../types';
 import { computeCycleStatus } from '../utils/cycle';
 import { useApp } from '../contexts/AppContext';
 import { motion, AnimatePresence } from 'motion/react';
-import { CalendarHeart, Moon, Zap, Sparkles, Utensils, Dumbbell, Check, Settings2 } from 'lucide-react';
+import { CalendarHeart, Moon, Zap, Sparkles, Utensils, Dumbbell, Check, Settings2, Wind, ListChecks, Calculator } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
+import BreathingCoach from './BreathingCoach';
+import DailyHabits from './DailyHabits';
+import HealthCalculators from './HealthCalculators';
+
+export type WellnessTool = 'cycle' | 'breathing' | 'habits' | 'calculators';
 
 interface Props {
   user: User;
+  initialTool?: WellnessTool;
 }
 
 const MOODS: { id: MoodId; emoji: string; key: string }[] = [
@@ -21,9 +27,14 @@ const MOODS: { id: MoodId; emoji: string; key: string }[] = [
   { id: 'sensitive', emoji: '💗', key: 'moodSensitive' },
 ];
 
-export default function Wellness({ user }: Props) {
+export default function Wellness({ user, initialTool = 'cycle' }: Props) {
   const { t, languageInfo } = useApp();
   const todayStr = new Date().toISOString().split('T')[0];
+
+  const [tool, setTool] = useState<WellnessTool>(initialTool);
+  useEffect(() => {
+    setTool(initialTool);
+  }, [initialTool]);
 
   const [cycle, setCycle] = useState<CycleSettings | null>(null);
   const [showConfig, setShowConfig] = useState(false);
@@ -149,15 +160,46 @@ export default function Wellness({ user }: Props) {
           <h2 className="text-3xl md:text-4xl font-bold tracking-tight text-ink">{t('wellnessTitle')}</h2>
           <p className="text-ink-secondary mt-2 font-medium">{t('wellnessSub')}</p>
         </div>
-        <button
-          onClick={() => setShowConfig(true)}
-          className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-primary text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20 hover:opacity-95 cursor-pointer"
-        >
-          <Settings2 size={16} />
-          {t('configureCycle')}
-        </button>
+        {tool === 'cycle' && (
+          <button
+            onClick={() => setShowConfig(true)}
+            className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-primary text-white font-bold text-xs uppercase tracking-widest shadow-lg shadow-primary/20 hover:opacity-95 cursor-pointer whitespace-nowrap"
+          >
+            <Settings2 size={16} />
+            {t('configureCycle')}
+          </button>
+        )}
       </header>
 
+      {/* Tool switcher */}
+      <div className="flex items-center gap-1 p-1.5 rounded-2xl bg-white/80 dark:bg-white/5 border border-black/5 dark:border-white/10 overflow-x-auto">
+        {([
+          { id: 'cycle', label: t('wellnessTabCycle'), icon: CalendarHeart },
+          { id: 'breathing', label: t('wellnessTabBreathing'), icon: Wind },
+          { id: 'habits', label: t('wellnessTabHabits'), icon: ListChecks },
+          { id: 'calculators', label: t('wellnessTabCalculators'), icon: Calculator },
+        ] as { id: WellnessTool; label: string; icon: typeof CalendarHeart }[]).map((tabItem) => (
+          <button
+            key={tabItem.id}
+            type="button"
+            onClick={() => setTool(tabItem.id)}
+            className={`min-h-[44px] inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 flex-1 ${
+              tool === tabItem.id
+                ? 'bg-primary text-white shadow-sm'
+                : 'text-ink-secondary hover:text-ink hover:bg-gray-50 dark:hover:bg-white/5'
+            }`}
+          >
+            <tabItem.icon size={16} />
+            <span>{tabItem.label}</span>
+          </button>
+        ))}
+      </div>
+
+      {tool === 'breathing' && <BreathingCoach userId={user.uid} />}
+      {tool === 'habits' && <DailyHabits userId={user.uid} />}
+      {tool === 'calculators' && <HealthCalculators />}
+
+      {tool === 'cycle' && (<>
       {/* Cycle Phase Card */}
       <div className="card-sleek !p-7 md:!p-9">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
@@ -324,6 +366,7 @@ export default function Wellness({ user }: Props) {
           )}
         </div>
       </div>
+      </>)}
 
       {/* Config Modal */}
       <AnimatePresence>

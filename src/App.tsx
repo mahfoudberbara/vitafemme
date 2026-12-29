@@ -48,6 +48,7 @@ export default function App() {
     }
     return 'dashboard';
   });
+  const [wellnessTool, setWellnessTool] = useState<'cycle' | 'breathing' | 'habits' | 'calculators'>('cycle');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [ringingAlarm, setRingingAlarm] = useState<Alarm | null>(null);
@@ -131,8 +132,17 @@ export default function App() {
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'dashboard': return <Dashboard user={user} setActiveTab={setActiveTab} />;
-      case 'wellness': return <Wellness user={user} />;
+      case 'dashboard': return (
+        <Dashboard
+          user={user}
+          setActiveTab={setActiveTab}
+          openWellnessTool={(tool) => {
+            setWellnessTool(tool);
+            setActiveTab('wellness');
+          }}
+        />
+      );
+      case 'wellness': return <Wellness user={user} initialTool={wellnessTool} />;
       case 'budget': return <Budget user={user} />;
       case 'fitness': return <Fitness user={user} />;
       case 'nutrition': return <Nutrition user={user} />;

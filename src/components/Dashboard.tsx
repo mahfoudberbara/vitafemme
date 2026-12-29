@@ -15,14 +15,16 @@ import {
   ChevronRight,
   TrendingUp,
   Award,
+  Wind,
 } from 'lucide-react';
 
 interface Props {
   user: User;
   setActiveTab: (tab: 'dashboard' | 'wellness' | 'budget' | 'fitness' | 'nutrition' | 'alarms' | 'profile') => void;
+  openWellnessTool?: (tool: 'cycle' | 'breathing' | 'habits' | 'calculators') => void;
 }
 
-export default function Dashboard({ user, setActiveTab }: Props) {
+export default function Dashboard({ user, setActiveTab, openWellnessTool }: Props) {
   const { t, formatMoney, languageInfo } = useApp();
   const [budgetEntries, setBudgetEntries] = useState<BudgetEntry[]>([]);
   const [workoutHistory, setWorkoutHistory] = useState<WorkoutHistory[]>([]);
@@ -121,6 +123,14 @@ export default function Dashboard({ user, setActiveTab }: Props) {
       tab: 'alarms' as const,
       desc: t('cardAlarmsDesc'),
     },
+    {
+      title: t('cardToolkitTitle'),
+      icon: Wind,
+      color: 'bg-sky-50 dark:bg-sky-500/15 text-sky-600',
+      tab: 'wellness' as const,
+      tool: 'breathing' as const,
+      desc: t('cardToolkitDesc'),
+    },
   ];
 
   return (
@@ -155,13 +165,19 @@ export default function Dashboard({ user, setActiveTab }: Props) {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {cards.map((card, idx) => (
           <motion.button
-            key={card.tab}
+            key={card.title}
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: idx * 0.06 }}
             whileHover={{ scale: 1.01 }}
             whileTap={{ scale: 0.99 }}
-            onClick={() => setActiveTab(card.tab)}
+            onClick={() => {
+              if ('tool' in card && card.tool && openWellnessTool) {
+                openWellnessTool(card.tool);
+              } else {
+                setActiveTab(card.tab);
+              }
+            }}
             className="card-sleek flex flex-col items-start text-start group cursor-pointer"
           >
             <div className="sleek-title mb-4">
