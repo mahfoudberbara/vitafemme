@@ -15,7 +15,7 @@ interface Props {
 }
 
 export default function PremiumModal({ open, onClose }: Props) {
-  const { t, language } = useApp();
+  const { t, language, languageInfo } = useApp();
   const [loadingConfig, setLoadingConfig] = useState(false);
   const [configured, setConfigured] = useState(true);
   const [mode, setMode] = useState<'test' | 'live'>('test');
@@ -47,7 +47,7 @@ export default function PremiumModal({ open, onClose }: Props) {
         if (cfg.plans?.length) setPlans(cfg.plans);
       })
       .catch((err) => {
-        setError(err instanceof Error ? err.message : 'Unable to load payment options.');
+        setError(err instanceof Error ? err.message : t('errPaymentLoad'));
       })
       .finally(() => setLoadingConfig(false));
   }, [open]);
@@ -61,7 +61,7 @@ export default function PremiumModal({ open, onClose }: Props) {
       sessionStorage.setItem('vf_last_chargily_checkout', res.checkoutId);
       setCheckoutUrl(res.checkoutUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to create checkout session.');
+      setError(err instanceof Error ? err.message : t('errPaymentCheckout'));
     } finally {
       setCreating(false);
     }
@@ -154,17 +154,17 @@ export default function PremiumModal({ open, onClose }: Props) {
                         </div>
                         <div className="mt-2 flex items-baseline gap-2 flex-wrap tabular-nums">
                           <p className="text-2xl font-bold text-ink">
-                            {plan.amountDzd.toLocaleString()} DZD
+                            {plan.amountDzd.toLocaleString(languageInfo.locale)} DZD
                           </p>
                           {plan.id === 'annual' && fullYearPrice > plan.amountDzd && (
                             <span className="text-xs text-ink-muted line-through">
-                              {fullYearPrice.toLocaleString()} DZD
+                              {fullYearPrice.toLocaleString(languageInfo.locale)} DZD
                             </span>
                           )}
                         </div>
                         <p className="mt-1 text-xs text-ink-secondary tabular-nums">
                           {plan.id === 'annual' && plan.monthlyEquivalentDzd
-                            ? `${t('planPerMonthApprox', { amount: `${plan.monthlyEquivalentDzd.toLocaleString()} DZD` })} · ${plan.durationDays} ${t('days')}`
+                            ? `${t('planPerMonthApprox', { amount: `${plan.monthlyEquivalentDzd.toLocaleString(languageInfo.locale)} DZD` })} · ${plan.durationDays} ${t('days')}`
                             : `${plan.durationDays} ${t('days')}`}
                         </p>
                       </button>

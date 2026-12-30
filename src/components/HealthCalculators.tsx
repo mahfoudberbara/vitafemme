@@ -178,7 +178,7 @@ export default function HealthCalculators() {
             <Flame size={16} />
             <span>{t('calcCaloriesTitle')}</span>
           </div>
-          <p className="text-3xl font-bold text-ink tabular-nums">{results.tdee} kcal</p>
+          <p className="text-3xl font-bold text-ink tabular-nums">{results.tdee} {t('unitKcal')}</p>
           <p className="text-xs text-ink-muted tabular-nums">
             {t('protein')} {results.proteinG}g · {t('carbs')} {results.carbsG}g · {t('fat')} {results.fatG}g
           </p>

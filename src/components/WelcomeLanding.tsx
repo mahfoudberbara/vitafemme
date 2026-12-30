@@ -78,7 +78,7 @@ export default function WelcomeLanding({ onSignIn }: Props) {
   const { t, darkMode, toggleDarkMode, formatMoney } = useApp();
   const [activeTab, setActiveTab] = useState<PreviewTab>('cycle');
   const [signingIn, setSigningIn] = useState(false);
-  const [authError, setAuthError] = useState<string | null>(null);
+  const [authErrorInfo, setAuthErrorInfo] = useState<{ code: string; host?: string } | null>(null);
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [legalDoc, setLegalDoc] = useState<LegalDocType>(null);
 
@@ -161,8 +161,9 @@ export default function WelcomeLanding({ onSignIn }: Props) {
   };
 
   const handleGoogleSignIn = async () => {
+    if (signingIn) return;
     setSigningIn(true);
-    setAuthError(null);
+    setAuthErrorInfo(null);
     try {
       await onSignIn();
     } catch (err: unknown) {
@@ -171,16 +172,32 @@ export default function WelcomeLanding({ onSignIn }: Props) {
           ? (err as { code: string }).code
           : '';
       if (code === 'auth/unauthorized-domain' && typeof window !== 'undefined') {
-        setAuthError(`${t('signInError')} (${code}: ${window.location.hostname})`);
-      } else if (code) {
-        setAuthError(`${t('signInError')} (${code})`);
+        setAuthErrorInfo({ code, host: window.location.hostname });
       } else {
-        setAuthError(t('signInError'));
+        setAuthErrorInfo({ code });
       }
     } finally {
       setSigningIn(false);
     }
   };
+
+  const authErrorMessage = (() => {
+    if (!authErrorInfo) return null;
+    const { code, host } = authErrorInfo;
+    if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
+      return t('signInPopupClosed');
+    }
+    if (code === 'auth/popup-blocked') {
+      return t('signInPopupBlocked');
+    }
+    if (code === 'auth/unauthorized-domain' && host) {
+      return `${t('signInError')} (${code}: ${host})`;
+    }
+    return code ? `${t('signInError')} (${code})` : t('signInError');
+  })();
+  const isAuthSoftWarning =
+    authErrorInfo?.code === 'auth/popup-closed-by-user' ||
+    authErrorInfo?.code === 'auth/cancelled-popup-request';
 
   const scrollToSection = (id: string) => {
     document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -311,9 +328,16 @@ export default function WelcomeLanding({ onSignIn }: Props) {
                 </div>
               )}
 
-              {authError && (
-                <p role="alert" className="mt-4 text-sm font-medium text-red-600 dark:text-red-400">
-                  {authError}
+              {authErrorMessage && (
+                <p
+                  role="alert"
+                  className={`mt-4 text-sm font-medium ${
+                    isAuthSoftWarning
+                      ? 'text-amber-700 dark:text-amber-400'
+                      : 'text-red-600 dark:text-red-400'
+                  }`}
+                >
+                  {authErrorMessage}
                 </p>
               )}
 
@@ -390,7 +414,8 @@ export default function WelcomeLanding({ onSignIn }: Props) {
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
-                  className="text-xs font-semibold text-primary hover:underline cursor-pointer whitespace-nowrap"
+                  disabled={signingIn}
+                  className="text-xs font-semibold text-primary hover:underline cursor-pointer whitespace-nowrap disabled:opacity-60"
                 >
                   {t('heroPrimaryCta')}
                 </button>

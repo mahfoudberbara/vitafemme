@@ -21,9 +21,13 @@ import {
   Award,
   Trash2,
   X,
+  Footprints,
+  HeartPulse,
+  Zap,
 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, Tooltip } from 'recharts';
 import { generateTTS, generateWorkoutMusic, generateCustomWorkoutAI } from '../services/ai';
+import RunningTracker from './RunningTracker';
 
 interface Props {
   user: User;
@@ -38,6 +42,8 @@ interface ActiveWorkoutModel {
   intensity: string;
   mood?: string;
   image?: string;
+  gradient?: string;
+  icon?: 'run' | 'pilates' | 'glutes';
   exercises: string[];
 }
 
@@ -47,36 +53,72 @@ export default function Fitness({ user }: Props) {
   const predefinedWorkouts: ActiveWorkoutModel[] = [
     {
       id: '1',
-      title: 'Morning Yoga Flow',
+      title: t('workoutMorningYoga'),
       category: t('catFlexibility'),
       duration: 15,
       calories: 120,
       intensity: t('intLow'),
       mood: 'calm',
       image: 'https://picsum.photos/seed/yoga/800/400',
-      exercises: ['Sun Salutation', "Child's Pose", 'Cobra Stretch', 'Downward Dog'],
+      exercises: [t('exSunSalutation'), t('exChildsPose'), t('exCobraStretch'), t('exDownwardDog')],
     },
     {
       id: '2',
-      title: 'HIIT Cardio Burn',
+      title: t('workoutHiitBurn'),
       category: t('catCardio'),
       duration: 30,
       calories: 450,
       intensity: t('intHigh'),
       mood: 'energetic',
       image: 'https://picsum.photos/seed/fitness/800/400',
-      exercises: ['Burpees', 'Mountain Climbers', 'Squat Jumps', 'High Plank'],
+      exercises: [t('exBurpees'), t('exMountainClimbers'), t('exSquatJumps'), t('exHighPlank')],
     },
     {
       id: '3',
-      title: 'Core & Abs Sculpt',
+      title: t('workoutCoreAbs'),
       category: t('catStrength'),
       duration: 20,
       calories: 200,
       intensity: t('intMedium'),
       mood: 'empowering',
       image: 'https://picsum.photos/seed/abs/800/400',
-      exercises: ['Crunches', 'Leg Raises', 'Side Plank', 'Russian Twist'],
+      exercises: [t('exCrunches'), t('exLegRaises'), t('exSidePlank'), t('exRussianTwist')],
+    },
+    {
+      id: '4',
+      title: t('workoutOutdoorRun'),
+      category: t('catCardio'),
+      duration: 30,
+      calories: 320,
+      intensity: t('intMedium'),
+      mood: 'energetic',
+      gradient: 'from-sky-500 via-cyan-500 to-teal-500',
+      icon: 'run',
+      exercises: [t('exWarmupWalk'), t('exEasyJog'), t('exFastInterval'), t('exCooldownStretch')],
+    },
+    {
+      id: '5',
+      title: t('workoutPilatesFlow'),
+      category: t('catFlexibility'),
+      duration: 25,
+      calories: 170,
+      intensity: t('intLow'),
+      mood: 'calm',
+      gradient: 'from-rose-400 via-pink-500 to-amber-400',
+      icon: 'pilates',
+      exercises: [t('exHundred'), t('exRollUp'), t('exGluteBridge'), t('exSwimming')],
+    },
+    {
+      id: '6',
+      title: t('workoutGlutesLegs'),
+      category: t('catStrength'),
+      duration: 25,
+      calories: 260,
+      intensity: t('intHigh'),
+      mood: 'empowering',
+      gradient: 'from-violet-500 via-purple-500 to-fuchsia-500',
+      icon: 'glutes',
+      exercises: [t('exSquats'), t('exLunges'), t('exDonkeyKicks'), t('exWallSit')],
     },
   ];
 
@@ -160,7 +202,7 @@ export default function Fitness({ user }: Props) {
             setCurrentStep(nextIdx);
             setPhase('work');
             playBeep('go');
-            void speakInstruction(`Next exercise: ${activeWorkout.exercises[nextIdx]}. You got this!`);
+            void speakInstruction(t('ttsNextExercise', { exercise: activeWorkout.exercises[nextIdx] }));
             return workDuration;
           }
         }
@@ -193,7 +235,7 @@ export default function Fitness({ user }: Props) {
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, 'workout_history');
     }
-    void speakInstruction(`Amazing work! You completed ${workout.title} and burned about ${workout.calories} calories.`);
+    void speakInstruction(t('ttsCompleted', { title: workout.title, cal: workout.calories }));
   };
 
   const startWorkout = async (workout: ActiveWorkoutModel) => {
@@ -207,7 +249,7 @@ export default function Fitness({ user }: Props) {
     playBeep('go');
 
     setIsGenerating(true);
-    void speakInstruction(`Welcome ${user.displayName || ''}. Ready for ${workout.title}? Let's begin!`);
+    void speakInstruction(t('ttsWelcome', { name: user.displayName || '', title: workout.title }));
     const music = await generateWorkoutMusic(workout.mood || 'energetic');
     if (music) setMusicUrl(music);
     setIsGenerating(false);
@@ -221,7 +263,7 @@ export default function Fitness({ user }: Props) {
       setPhase('work');
       setTimeLeft(workDuration);
       playBeep('go');
-      void speakInstruction(`Next exercise: ${activeWorkout.exercises[nextIdx]}. Keep going!`);
+      void speakInstruction(t('ttsNextExercise', { exercise: activeWorkout.exercises[nextIdx] }));
     } else {
       void completeWorkout(activeWorkout);
     }
@@ -252,7 +294,7 @@ export default function Fitness({ user }: Props) {
       });
       setShowGen(false);
     } catch (err) {
-      setGenError(err instanceof Error ? err.message : 'Unable to generate workout.');
+      setGenError(err instanceof Error ? err.message : t('errWorkoutGenerate'));
     } finally {
       setGenLoading(false);
     }
@@ -410,6 +452,9 @@ export default function Fitness({ user }: Props) {
         </button>
       </header>
 
+      {/* Mobile Running / Walking / Step Tracker */}
+      <RunningTracker user={user} />
+
       {/* Streak, Badges & HIIT Timer Settings */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="card-sleek flex flex-col justify-between gap-4">
@@ -444,7 +489,7 @@ export default function Fitness({ user }: Props) {
 
         <div className="card-sleek space-y-4">
           <div className="sleek-title">
-            <span className="sleek-dot"></span> HIIT Timer
+            <span className="sleek-dot"></span> {t('hiitTimerTitle')}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -505,7 +550,7 @@ export default function Fitness({ user }: Props) {
               <div key={cw.id} className="card-sleek flex flex-col gap-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <span className="tag-sleek">{cw.category || 'AI'}</span>
+                    <span className="tag-sleek">{cw.category || t('catCustom')}</span>
                     <h3 className="text-2xl font-black text-ink mt-2 tracking-tight">{cw.title}</h3>
                   </div>
                   <button
@@ -517,7 +562,7 @@ export default function Fitness({ user }: Props) {
                 </div>
                 <div className="flex flex-wrap gap-4 text-xs font-bold text-ink-secondary">
                   <span className="flex items-center gap-1"><Clock size={14} className="text-primary" /> {cw.duration} {t('min')}</span>
-                  <span className="flex items-center gap-1"><Flame size={14} className="text-primary" /> {cw.calories} kcal</span>
+                  <span className="flex items-center gap-1"><Flame size={14} className="text-primary" /> {cw.calories} {t('unitKcal')}</span>
                   <span>{cw.intensity}</span>
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -530,10 +575,10 @@ export default function Fitness({ user }: Props) {
                     startWorkout({
                       id: cw.id || 'custom',
                       title: cw.title,
-                      category: cw.category || 'AI',
+                      category: cw.category || t('catCustom'),
                       duration: cw.duration,
                       calories: cw.calories,
-                      intensity: cw.intensity || 'Medium',
+                      intensity: cw.intensity || t('intMedium'),
                       mood: cw.mood || 'energetic',
                       exercises: cw.exercises,
                     })
@@ -557,7 +602,29 @@ export default function Fitness({ user }: Props) {
             className="card-sleek !p-0 overflow-hidden flex flex-col md:flex-row group"
           >
             <div className="md:w-[42%] h-64 md:h-auto relative overflow-hidden">
-              <img src={workout.image} className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105" alt={workout.title} referrerPolicy="no-referrer" />
+              {workout.image ? (
+                <img
+                  src={workout.image}
+                  className="w-full h-full object-cover transition-transform duration-1000 group-hover:scale-105"
+                  alt={workout.title}
+                  referrerPolicy="no-referrer"
+                />
+              ) : (
+                <div
+                  className={`w-full h-full bg-gradient-to-br ${workout.gradient || 'from-primary to-secondary'} flex flex-col items-center justify-center text-white p-8 transition-transform duration-700 group-hover:scale-105`}
+                >
+                  <div className="w-20 h-20 rounded-3xl bg-white/20 backdrop-blur-sm flex items-center justify-center mb-3 shadow-lg">
+                    {workout.icon === 'run' ? (
+                      <Footprints size={40} strokeWidth={1.8} />
+                    ) : workout.icon === 'pilates' ? (
+                      <HeartPulse size={40} strokeWidth={1.8} />
+                    ) : (
+                      <Zap size={40} strokeWidth={1.8} />
+                    )}
+                  </div>
+                  <p className="text-xs font-bold uppercase tracking-widest opacity-90">{workout.duration} {t('min')} · {workout.calories} {t('unitKcal')}</p>
+                </div>
+              )}
               <div className="absolute top-5 start-5 sleek-title !bg-white/90 !text-primary px-3 py-1 rounded-full">
                 <span className="sleek-dot"></span> {workout.category}
               </div>
@@ -577,7 +644,7 @@ export default function Fitness({ user }: Props) {
                   <div className="p-2.5 bg-primary-soft text-primary rounded-xl"><Flame size={18} /></div>
                   <div>
                     <p className="text-[9px] font-black text-ink-muted uppercase tracking-widest">{t('calories')}</p>
-                    <p className="font-bold text-ink">{workout.calories} kcal</p>
+                    <p className="font-bold text-ink">{workout.calories} {t('unitKcal')}</p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2.5">

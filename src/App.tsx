@@ -25,6 +25,7 @@ import {
 import { useApp } from './contexts/AppContext';
 import { Alarm } from './types';
 import { playAlarmSound } from './utils/sounds';
+import { trackPageVisit, trackSignedInVisitor } from './services/analytics';
 import LanguageSelector from './components/LanguageSelector';
 
 import Dashboard from './components/Dashboard';
@@ -39,7 +40,7 @@ import WelcomeLanding from './components/WelcomeLanding';
 type Tab = 'dashboard' | 'wellness' | 'budget' | 'fitness' | 'nutrition' | 'alarms' | 'profile';
 
 export default function App() {
-  const { t, darkMode, toggleDarkMode, notificationsEnabled, hydrationReminder } = useApp();
+  const { t, darkMode, toggleDarkMode, notificationsEnabled, hydrationReminder, language } = useApp();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<Tab>(() => {
@@ -56,12 +57,22 @@ export default function App() {
   const lastHydrationRef = useRef<number>(Date.now());
 
   useEffect(() => {
+    void trackPageVisit();
+  }, []);
+
+  useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, (u) => {
       setUser(u);
       setLoading(false);
     });
     return unsubscribe;
   }, []);
+
+  useEffect(() => {
+    if (user) {
+      void trackSignedInVisitor(user, language);
+    }
+  }, [user, language]);
 
   useEffect(() => {
     if (!user) {
@@ -192,7 +203,7 @@ export default function App() {
       {/* Sidebar - Desktop (classic left sidebar restored with full keyboard scroll/nav) */}
       <nav
         tabIndex={0}
-        aria-label="Main navigation"
+        aria-label={t('navMainLabel')}
         onKeyDown={(e) => {
           const target = e.target as HTMLElement | null;
           if (
@@ -286,7 +297,7 @@ export default function App() {
             <img
               src={user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`}
               className="w-11 h-11 rounded-[18px] border-2 border-primary-soft shadow-inner group-hover:scale-110 transition-transform shrink-0"
-              alt="Profile"
+              alt={t('navProfile')}
               referrerPolicy="no-referrer"
             />
             <div className="truncate">
@@ -377,7 +388,7 @@ export default function App() {
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             onClick={() => setMobileMenuOpen(true)}
-            aria-label="Open menu"
+            aria-label={t('openMenuLabel')}
             className="p-2 rounded-xl bg-primary-soft text-primary cursor-pointer shrink-0"
           >
             <Menu size={18} />

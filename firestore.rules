@@ -14,6 +14,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function isSiteAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'mahfoudhberbara@gmail.com';
+    }
+
     function isValidId(id) {
       return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
@@ -168,6 +174,29 @@ service cloud.firestore {
         && data.monthlyLimit is number && data.monthlyLimit > 0 && data.monthlyLimit <= 100000000;
     }
 
+    function isValidSiteVisitor(data) {
+      return data.keys().hasAll(['uid', 'email', 'visits', 'createdAt', 'lastVisitAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'language', 'host', 'visits', 'createdAt', 'lastVisitAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.email is string && data.email.size() <= 200
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 500))
+        && (!('language' in data) || (data.language is string && data.language.size() <= 12))
+        && (!('host' in data) || (data.host is string && data.host.size() <= 120))
+        && data.visits is int && data.visits >= 1 && data.visits <= 1000000
+        && data.createdAt is number
+        && data.lastVisitAt is number;
+    }
+
+    function isValidDailyVisitStat(data) {
+      return data.keys().hasAll(['date', 'visits', 'signedInVisits', 'updatedAt'])
+        && data.keys().hasOnly(['date', 'visits', 'signedInVisits', 'updatedAt'])
+        && isValidDateStr(data.date)
+        && data.visits is int && data.visits >= 0 && data.visits <= 10000000
+        && data.signedInVisits is int && data.signedInVisits >= 0 && data.signedInVisits <= 10000000
+        && data.updatedAt is number;
+    }
+
     // User Profiles (strict owner-only PII isolation)
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);
@@ -293,6 +322,37 @@ service cloud.firestore {
         && request.resource.data.userId == resource.data.userId
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['monthlyLimit']);
       allow delete: if isValidId(limitId) && isOwnData(resource.data);
+    }
+
+    // Signed-in visitor registry (users write only their own entry; only verified site admin can list/read all)
+    match /site_visitors/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isSiteAdmin());
+      allow list: if isSiteAdmin();
+      allow create: if isValidId(userId) && isOwner(userId) && isValidSiteVisitor(request.resource.data)
+        && request.resource.data.visits == 1;
+      allow update: if isValidId(userId) && isOwner(userId) && isValidSiteVisitor(request.resource.data)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.visits == resource.data.visits + 1
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'email', 'photoURL', 'language', 'host', 'visits', 'lastVisitAt']);
+    }
+
+    // Daily aggregate visit counters (public +1 increment only; read strictly limited to verified site admin)
+    match /site_stats/{dateKey} {
+      allow get: if isValidDateStr(dateKey) && isSiteAdmin();
+      allow list: if isSiteAdmin();
+      allow create: if isValidDateStr(dateKey) && isValidDailyVisitStat(request.resource.data)
+        && request.resource.data.date == dateKey
+        && request.resource.data.visits in [0, 1]
+        && request.resource.data.signedInVisits in [0, 1]
+        && (request.resource.data.visits + request.resource.data.signedInVisits == 1);
+      allow update: if isValidDateStr(dateKey) && isValidDailyVisitStat(request.resource.data)
+        && request.resource.data.date == resource.data.date
+        && (
+          (request.resource.data.visits == resource.data.visits + 1 && request.resource.data.signedInVisits == resource.data.signedInVisits)
+          || (isSignedIn() && request.resource.data.signedInVisits == resource.data.signedInVisits + 1 && request.resource.data.visits == resource.data.visits)
+        )
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visits', 'signedInVisits', 'updatedAt']);
     }
   }
 }

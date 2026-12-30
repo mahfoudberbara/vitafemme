@@ -8,6 +8,8 @@ import { useApp } from '../contexts/AppContext';
 import LanguageSelector from './LanguageSelector';
 import LegalModal, { LegalDocType } from './LegalModal';
 import PremiumModal from './PremiumModal';
+import AdminAnalytics from './AdminAnalytics';
+import { isSiteAdminUser } from '../services/analytics';
 import { verifyChargilyCheckout, fetchEntitlements, AccountEntitlements } from '../services/payments';
 import { motion } from 'motion/react';
 import { Medal, Zap, Wallet, Dumbbell, Download, LogOut, Sun, Moon, Globe, CreditCard, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -62,7 +64,7 @@ export default function Profile({ user }: Props) {
         .catch((err) => {
           setPaymentBanner({
             kind: 'error',
-            text: err instanceof Error ? err.message : 'Unable to verify payment.',
+            text: err instanceof Error ? err.message : t('errPaymentVerify'),
           });
         })
         .finally(() => {
@@ -121,7 +123,7 @@ export default function Profile({ user }: Props) {
           <img
             src={user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`}
             className="w-36 h-36 rounded-[52px] border-4 border-surface shadow-sleek object-cover"
-            alt="ProfileLarge"
+            alt={t('navProfile')}
             referrerPolicy="no-referrer"
           />
           <div className="absolute -bottom-2 -end-2 bg-secondary text-white p-3 rounded-2xl shadow-lg">
@@ -211,6 +213,9 @@ export default function Profile({ user }: Props) {
           {t('chargilyUpgradeBtn')}
         </button>
       </div>
+
+      {/* Owner-only Visitor Analytics */}
+      {isSiteAdminUser(user) && <AdminAnalytics />}
 
       {/* Preferences: Language, Currency, Dark Mode */}
       <div className="card-sleek !p-8 space-y-6">

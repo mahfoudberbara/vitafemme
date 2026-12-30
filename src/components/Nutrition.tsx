@@ -188,7 +188,7 @@ export default function Nutrition({ user }: Props) {
       const result = await generateNutritionAdvice(mealPlan, languageInfo.name);
       setAdvice(result);
     } catch (err) {
-      setAdviceError(err instanceof Error ? err.message : 'Unable to generate advice.');
+      setAdviceError(err instanceof Error ? err.message : t('errNutritionAdvice'));
     } finally {
       setIsGenerating(false);
     }
@@ -232,7 +232,7 @@ export default function Nutrition({ user }: Props) {
         )
       );
     } catch (err) {
-      setAdviceError(err instanceof Error ? err.message : 'Failed to generate shopping list.');
+      setAdviceError(err instanceof Error ? err.message : t('errShoppingList'));
     } finally {
       setIsGenShopping(false);
     }
@@ -264,11 +264,11 @@ export default function Nutrition({ user }: Props) {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setScanError('Please select a JPEG, PNG, or WebP image.');
+      setScanError(t('errImageType'));
       return;
     }
     if (file.size > 4 * 1024 * 1024) {
-      setScanError('Image must be under 4 MB.');
+      setScanError(t('errImageSize'));
       return;
     }
     setScanError(null);
@@ -282,7 +282,7 @@ export default function Nutrition({ user }: Props) {
         const result = await analyzeMealPhotoAI(dataUrl, file.type, languageInfo.name);
         setScanResult(result);
       } catch (err) {
-        setScanError(err instanceof Error ? err.message : 'Photo scan failed.');
+        setScanError(err instanceof Error ? err.message : t('errPhotoScan'));
       } finally {
         setIsScanning(false);
       }
@@ -473,7 +473,7 @@ export default function Nutrition({ user }: Props) {
                 )}
                 <div className="flex-1 min-w-0">
                   <p className="font-black text-ink truncate">{scanResult.dishName}</p>
-                  <p className="text-xs font-bold text-primary">{scanResult.calories} kcal</p>
+                  <p className="text-xs font-bold text-primary">{scanResult.calories} {t('unitKcal')}</p>
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2 text-center">
@@ -506,7 +506,7 @@ export default function Nutrition({ user }: Props) {
                   onClick={() =>
                     saveMeal(
                       scanTargetMeal,
-                      `${scanResult.dishName} (~${scanResult.calories} kcal | P:${scanResult.protein}g C:${scanResult.carbs}g F:${scanResult.fat}g)`
+                      `${scanResult.dishName} (~${scanResult.calories} ${t('unitKcal')} | ${t('protein')}: ${scanResult.protein}g, ${t('carbs')}: ${scanResult.carbs}g, ${t('fat')}: ${scanResult.fat}g)`
                     )
                   }
                   className="flex-1 py-2.5 px-4 rounded-xl bg-primary text-white text-xs font-black uppercase tracking-wider cursor-pointer flex items-center justify-center gap-1.5"

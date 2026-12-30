@@ -150,7 +150,7 @@ export default function Dashboard({ user, setActiveTab, openWellnessTool }: Prop
           <img
             src={user.photoURL || `https://api.dicebear.com/7.x/avataaars/svg?seed=${user.uid}`}
             className="w-10 h-10 rounded-2xl border-2 border-primary-soft"
-            alt="Profile"
+            alt={t('navProfile')}
             referrerPolicy="no-referrer"
           />
         </button>
@@ -249,7 +249,7 @@ export default function Dashboard({ user, setActiveTab, openWellnessTool }: Prop
                   </div>
                 </div>
                 <div className="text-end">
-                  <p className="font-black text-ink">+{history.calories} kcal</p>
+                  <p className="font-black text-ink">+{history.calories} {t('unitKcal')}</p>
                   <p className="text-[9px] font-black text-emerald-500 uppercase tracking-widest">{t('completed')}</p>
                 </div>
               </motion.div>

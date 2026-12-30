@@ -17,7 +17,7 @@ export default function Alarms({ user }: Props) {
   const [alarms, setAlarms] = useState<Alarm[]>([]);
   const [showAdd, setShowAdd] = useState(false);
   const [newTime, setNewTime] = useState('07:15');
-  const [newLabel, setNewLabel] = useState('Morning Routine');
+  const [newLabel, setNewLabel] = useState('');
   const [newDays, setNewDays] = useState<number[]>([1, 2, 3, 4, 5]);
   const [newSound, setNewSound] = useState<AlarmSoundId>('chime');
 
@@ -51,7 +51,7 @@ export default function Alarms({ user }: Props) {
       await addDoc(collection(db, 'alarms'), {
         userId: user.uid,
         time: newTime,
-        label: (newLabel.trim() || 'Routine').slice(0, 120),
+        label: (newLabel.trim() || t('routineDefaultLabel')).slice(0, 120),
         isActive: true,
         days: newDays,
         sound: newSound,
@@ -200,7 +200,7 @@ export default function Alarms({ user }: Props) {
                   <button
                     onClick={() => toggleAlarm(alarm)}
                     className={`w-12 h-7 rounded-full relative cursor-pointer transition-colors duration-300 ${alarm.isActive ? 'bg-primary' : 'bg-gray-300 dark:bg-white/20'}`}
-                    aria-label="Toggle alarm"
+                    aria-label={t('toggleAlarmLabel')}
                   >
                     <motion.div
                       animate={{ x: alarm.isActive ? 22 : 3 }}

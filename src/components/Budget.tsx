@@ -86,6 +86,9 @@ export default function Budget({ user }: Props) {
     { id: 'Other', label: t('catOther') },
   ];
 
+  const translateCategory = (cat: string) =>
+    categoryOptions.find((c) => c.id.toLowerCase() === cat.toLowerCase())?.label || cat;
+
   useEffect(() => {
     const q = query(collection(db, 'budgets'), where('userId', '==', user.uid), orderBy('date', 'desc'), limit(200));
     const gQ = query(collection(db, 'savings_goals'), where('userId', '==', user.uid), limit(25));
@@ -130,9 +133,10 @@ export default function Budget({ user }: Props) {
   const expenseData = entries
     .filter((e) => e.type === 'expense')
     .reduce((acc, curr) => {
-      const existing = acc.find((item) => item.name === curr.category);
+      const label = translateCategory(curr.category);
+      const existing = acc.find((item) => item.name === label);
       if (existing) existing.value += curr.amount;
-      else acc.push({ name: curr.category, value: curr.amount });
+      else acc.push({ name: label, value: curr.amount });
       return acc;
     }, [] as { name: string; value: number }[]);
 
@@ -230,12 +234,12 @@ export default function Budget({ user }: Props) {
   };
 
   const handleExportCSV = () => {
-    const header = ['Date', 'Type', 'Category', 'Description', `Amount (${currency})`];
+    const header = [t('csvDate'), t('csvType'), t('category'), t('description'), `${t('amount')} (${currency})`];
     const rows = entries.map((e) => [
       new Date(e.date).toISOString().split('T')[0],
-      e.type,
-      e.category,
-      e.description,
+      e.type === 'income' ? t('income') : t('expense'),
+      translateCategory(e.category),
+      e.description === e.category ? translateCategory(e.category) : e.description,
       e.amount,
     ]);
     const csv = [header, ...rows].map((row) => row.map(escapeCsvCell).join(',')).join('\n');
@@ -261,7 +265,7 @@ export default function Budget({ user }: Props) {
       });
       setAiAdvice(text);
     } catch (err) {
-      setAiError(err instanceof Error ? err.message : 'Unable to analyze budget.');
+      setAiError(err instanceof Error ? err.message : t('errBudgetAnalyze'));
     } finally {
       setAiLoading(false);
     }
@@ -403,7 +407,7 @@ export default function Budget({ user }: Props) {
                     <div className="flex items-center justify-between">
                       <p className="font-bold text-ink flex items-center gap-1.5">
                         {over && <AlertTriangle size={14} className="text-red-500" />}
-                        {lim.category}
+                        {translateCategory(lim.category)}
                       </p>
                       <button onClick={() => lim.id && deleteLimit(lim.id)} className="text-ink-muted hover:text-red-500 cursor-pointer">
                         <Trash2 size={14} />
@@ -426,7 +430,7 @@ export default function Budget({ user }: Props) {
               })}
             </div>
           ) : (
-            <p className="text-xs text-ink-muted font-semibold italic">{t('setLimit')}</p>
+            <p className="text-xs text-ink-muted font-semibold italic">{t('noLimitsYet')}</p>
           )}
         </div>
       </div>
@@ -470,9 +474,11 @@ export default function Budget({ user }: Props) {
                   {entry.type === 'income' ? <ArrowUpRight size={18} /> : <ArrowDownLeft size={18} />}
                 </div>
                 <div>
-                  <p className="font-bold text-ink">{entry.description}</p>
+                  <p className="font-bold text-ink">
+                    {entry.description === entry.category ? translateCategory(entry.category) : entry.description}
+                  </p>
                   <p className="text-[10px] text-ink-muted font-black uppercase tracking-widest mt-0.5">
-                    {entry.category} • {new Date(entry.date).toLocaleDateString(languageInfo.locale)}
+                    {translateCategory(entry.category)} • {new Date(entry.date).toLocaleDateString(languageInfo.locale)}
                   </p>
                 </div>
               </div>

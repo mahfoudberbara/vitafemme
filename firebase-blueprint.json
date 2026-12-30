@@ -165,6 +165,35 @@
         "monthlyLimit": { "type": "number" }
       },
       "required": ["userId", "category", "monthlyLimit"]
+    },
+    "SiteVisitor": {
+      "title": "Site Visitor",
+      "description": "Registered visitor presence and visit count (admin-only list read)",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "photoURL": { "type": "string", "maxLength": 500 },
+        "language": { "type": "string", "maxLength": 12 },
+        "host": { "type": "string", "maxLength": 120 },
+        "visits": { "type": "integer" },
+        "createdAt": { "type": "number" },
+        "lastVisitAt": { "type": "number" }
+      },
+      "required": ["uid", "email", "visits", "createdAt", "lastVisitAt"]
+    },
+    "DailyVisitStat": {
+      "title": "Daily Visit Stat",
+      "description": "Daily aggregate counter for page visits and signed-in visits (admin-only read)",
+      "type": "object",
+      "properties": {
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "visits": { "type": "integer" },
+        "signedInVisits": { "type": "integer" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["date", "visits", "signedInVisits", "updatedAt"]
     }
   },
   "firestore": {
@@ -179,6 +208,8 @@
     "/water_logs/{logId}": { "schema": "WaterLog", "description": "Daily hydration logs" },
     "/shopping_items/{itemId}": { "schema": "ShoppingItem", "description": "Shopping checklist items" },
     "/savings_goals/{goalId}": { "schema": "SavingsGoal", "description": "Savings goals" },
-    "/budget_limits/{limitId}": { "schema": "BudgetLimit", "description": "Category monthly spending caps" }
+    "/budget_limits/{limitId}": { "schema": "BudgetLimit", "description": "Category monthly spending caps" },
+    "/site_visitors/{userId}": { "schema": "SiteVisitor", "description": "Signed-in visitor logs (admin-only list)" },
+    "/site_stats/{dateKey}": { "schema": "DailyVisitStat", "description": "Daily visit counters (admin-only read)" }
   }
 }
