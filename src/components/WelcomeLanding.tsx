@@ -165,8 +165,18 @@ export default function WelcomeLanding({ onSignIn }: Props) {
     setAuthError(null);
     try {
       await onSignIn();
-    } catch {
-      setAuthError(t('signInError'));
+    } catch (err: unknown) {
+      const code =
+        err && typeof err === 'object' && 'code' in err && typeof (err as { code?: unknown }).code === 'string'
+          ? (err as { code: string }).code
+          : '';
+      if (code === 'auth/unauthorized-domain' && typeof window !== 'undefined') {
+        setAuthError(`${t('signInError')} (${code}: ${window.location.hostname})`);
+      } else if (code) {
+        setAuthError(`${t('signInError')} (${code})`);
+      } else {
+        setAuthError(t('signInError'));
+      }
     } finally {
       setSigningIn(false);
     }
@@ -252,7 +262,7 @@ export default function WelcomeLanding({ onSignIn }: Props) {
               </div>
 
               <h1
-                className="font-bold tracking-tight text-ink leading-[1.1] max-w-xl"
+                className="font-bold tracking-tight text-sky-600 dark:text-sky-300 leading-[1.1] max-w-xl"
                 style={{ fontSize: 'clamp(2.15rem, 4.1vw, 3.4rem)', textWrap: 'balance' }}
               >
                 {t('heroHeadline')}
