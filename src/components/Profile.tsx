@@ -173,12 +173,12 @@ export default function Profile({ user }: Props) {
         </div>
       )}
 
-      {/* Chargily Pay Premium Card */}
+      {/* International & Algeria Premium Card */}
       <div className="card-sleek !p-7 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div className="space-y-2">
           <div className="flex items-center gap-2.5 flex-wrap">
             <div className="sleek-title">
-              <CreditCard size={14} className="text-primary" /> {t('chargilyTitle')}
+              <CreditCard size={14} className="text-primary" /> {t('intlPayTitle')}
             </div>
             {entitlements && (
               <span
@@ -192,7 +192,7 @@ export default function Profile({ user }: Props) {
               </span>
             )}
           </div>
-          <p className="text-sm text-ink-secondary">{t('chargilySub')}</p>
+          <p className="text-sm text-ink-secondary">{t('intlPaySub')}</p>
           {entitlements && (
             <p className="text-xs font-medium text-ink-muted tabular-nums">
               {entitlements.isPremium
